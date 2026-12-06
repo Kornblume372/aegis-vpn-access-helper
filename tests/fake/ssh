@@ -1,0 +1,11 @@
+#!/bin/sh
+# 시험용 ssh 감싸개. 불린 인자를 state/calls.log에 적고 진짜 ssh를 그대로 실행한다(SSH 쪽은 진짜로 시험한다).
+# shellcheck source-path=SCRIPTDIR source=common.sh
+. "$(dirname "$0")/common.sh"
+log_call "$@"
+# state/ssh_no_require 가 있으면 SSH_ASKPASS_REQUIRE를 지우고 실행한다. OpenSSH 8.4 미만(이 변수를 모르는 판)이
+# askpass를 고르는 길(제어 터미널이 없고 DISPLAY가 있을 때)을 지금 판의 ssh로 흉내 내려는 것이다.
+if [ -e "$state/ssh_no_require" ]; then
+    unset SSH_ASKPASS_REQUIRE
+fi
+exec "$(cat "$state/real_ssh")" "$@"

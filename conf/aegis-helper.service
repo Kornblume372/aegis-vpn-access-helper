@@ -1,0 +1,33 @@
+# 중앙정밀 원격 유지보수 접속 도우미
+# 설치 위치: /etc/systemd/system/aegis-helper.service (root:root, 0644)
+[Unit]
+Description=Aegis 접속 도우미 (중앙정밀 원격 유지보수 접속)
+After=network.target
+
+[Service]
+Type=simple
+# root로 돌리지 않는다(R-08). 도우미도 root이면 시작하지 않는다.
+User=user1
+ExecStart=/usr/bin/python3 -I /opt/aegis-helper/aegis_helper.py --config /etc/aegis-helper/helper.conf
+# 실행 중 임시 폴더(/run/aegis-helper, 0700)와 기록 폴더(/var/log/aegis-helper)
+RuntimeDirectory=aegis-helper
+RuntimeDirectoryMode=0700
+# 도우미가 비정상 종료해도 "터널을 올렸다는 표시"가 남아 있어야 다시 뜰 때 터널을 내릴 수 있다
+RuntimeDirectoryPreserve=yes
+LogsDirectory=aegis-helper
+LogsDirectoryMode=0750
+UMask=0027
+# 정지할 때 도우미만 먼저 TERM을 받고, ssh를 닫고 터널을 내릴 시간을 준다.
+# 도우미가 정지할 때 쓰는 시간의 상한은 설정의 tunnel_up + tunnel_up_grace + tunnel_down + ssh_term_grace + 15초다
+# (기본값이면 80초). TimeoutStopSec은 이보다 길게 둔다. 설정에서 그 값들을 키우면 여기도 함께 키운다.
+KillMode=mixed
+KillSignal=SIGTERM
+TimeoutStopSec=95
+Restart=on-failure
+RestartSec=2
+# 설정 오류나 root 실행으로 시작하지 못한 경우(종료 코드 2)에는 다시 띄우지 않는다
+RestartPreventExitStatus=2
+# NoNewPrivileges, ProtectSystem 같은 샌드박스 옵션은 넣지 않는다. sudo와 wg-quick이 깨진다.
+
+[Install]
+WantedBy=multi-user.target

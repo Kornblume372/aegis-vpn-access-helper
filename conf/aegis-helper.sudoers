@@ -1,0 +1,7 @@
+# 중앙정밀 원격 유지보수 접속 도우미 (R-08)
+# 설치 위치: /etc/sudoers.d/aegis-helper (root:root, 0440)
+# 도우미 사용자에게 아래 세 명령만 암호 없이 허용한다. 경로와 인자가 모두 같아야 한다.
+# install.sh가 넣기 전에 visudo -cf 로 검사한다.
+user1 ALL=(root) NOPASSWD: /usr/bin/wg-quick up wg-partner
+user1 ALL=(root) NOPASSWD: /usr/bin/wg-quick down wg-partner
+user1 ALL=(root) NOPASSWD: /usr/bin/wg show wg-partner latest-handshakes

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="aegis-token" content="{{AEGIS_TOKEN}}">
+<title>VPN 접속 | 중앙정밀 원격 유지보수</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/vendor/xterm.css">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body data-state="idle">
+<div class="shell">
+  <aside class="side">
+    <svg class="rings" viewBox="0 0 420 420" aria-hidden="true" fill="none" stroke="#fff"><circle cx="210" cy="210" r="205" stroke-opacity=".05" stroke-width="2"/><circle cx="210" cy="210" r="150" stroke-opacity=".06" stroke-width="2"/><circle cx="210" cy="210" r="95" stroke-opacity=".07" stroke-width="2"/></svg>
+    <div class="brand">
+      <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#ffffff" fill-opacity=".09"/><circle cx="20" cy="20" r="10.5" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M20 4.5v8M20 27.5v8M4.5 20h8M27.5 20h8" stroke="#e06a1f" stroke-width="2.6" stroke-linecap="round"/><circle cx="20" cy="20" r="2.6" fill="#fff"/></svg>
+      <span><strong>중앙정밀</strong><span>JUNGANG PRECISION</span></span>
+    </div>
+    <div class="side-head">
+      <h2>원격 유지보수 접속</h2>
+      <p>유지보수 업체 전용 VPN 게이트웨이</p>
+    </div>
+    <ul class="rules">
+      <li>
+        <span class="ico"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l6 2.3v4.6c0 3.6-2.6 6.6-6 7.2-3.4-.6-6-3.6-6-7.2V4.8z"/><path d="M7.5 10l1.8 1.8 3.2-3.6"/></svg></span>
+        <div><b>승인된 서버에만 연결됩니다</b><span>VPN에 접속해도 계약된 점검 범위의 서버와 포트에만 닿습니다.</span></div>
+      </li>
+      <li>
+        <span class="ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="3" width="12" height="14" rx="1.6"/><path d="M7 7.5h6M7 10.5h6M7 13.5h3.5"/></svg></span>
+        <div><b>접속 기록을 저장합니다</b><span>접속 시각과 단계별 결과, 계정 이름은 보안 감사를 위해 기록됩니다.</span></div>
+      </li>
+      <li>
+        <span class="ico"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="7" cy="12.5" r="3.5"/><path d="M9.6 10l6.4-6.4M13.2 6.4l2 2M15 4.6l1.6 1.6"/></svg></span>
+        <div><b>계정과 키를 함께 쓰지 마세요</b><span>VPN 설정과 키는 발급받은 담당자의 PC에서만 사용합니다.</span></div>
+      </li>
+    </ul>
+    <p class="contact">문의 <b>031-555-0170</b> · 평일 08:30 – 17:30</p>
+  </aside>
+
+  <main class="pane" id="main">
+    <section class="card" aria-labelledby="title">
+      <div class="login" id="login">
+        <h1 id="title">VPN 접속</h1>
+        <p class="lead">발급받은 유지보수 업체 계정과 키 암호로 로그인하세요.</p>
+        <form id="form" novalidate autocomplete="off">
+          <div class="field"><label for="account">계정</label><input id="account" name="account" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64"></div>
+          <div class="field"><label for="passphrase">키 암호</label><input id="passphrase" name="passphrase" type="password" autocomplete="one-time-code" maxlength="256"></div>
+          <p class="error" id="error" role="alert" hidden></p>
+          <div class="connect">
+            <button class="btn-connect" type="submit" id="connect"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8.5" rx="1.6"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg><span id="connect-label">VPN 접속</span></button>
+            <p class="hint" id="hint">로그인하면 이 PC에 발급된 전용 VPN 설정으로 터널을 연결하고 서버에 SSH로 로그인합니다.</p>
+          </div>
+        </form>
+      </div>
+
+      <div class="session" id="session" hidden>
+        <div class="session-bar" role="status"><span class="dot" aria-hidden="true"></span><b>VPN 연결됨</b><span class="since" id="since"></span><button class="btn-leave" type="button" id="leave">연결 끊기</button></div>
+        <dl class="facts">
+          <div><dt>터널 주소</dt><dd><code id="fact-tunnel"></code></dd></div>
+          <div><dt>접속 서버</dt><dd><code id="fact-server"></code> <small id="fact-port"></small></dd></div>
+          <div><dt>서버 계정</dt><dd><code id="fact-account"></code></dd></div>
+        </dl>
+      </div>
+
+      <ol class="stages" id="stages" aria-label="접속 단계" hidden>
+        <li data-stage="input"><span class="st-mark" aria-hidden="true">1</span><span class="st-name">입력 확인</span><span class="st-status"></span><span class="st-text"></span></li>
+        <li data-stage="tunnel"><span class="st-mark" aria-hidden="true">2</span><span class="st-name">터널 올림</span><span class="st-status"></span><span class="st-text"></span></li>
+        <li data-stage="handshake"><span class="st-mark" aria-hidden="true">3</span><span class="st-name">핸드셰이크 확인</span><span class="st-status"></span><span class="st-text"></span></li>
+        <li data-stage="ssh"><span class="st-mark" aria-hidden="true">4</span><span class="st-name">SSH 로그인</span><span class="st-status"></span><span class="st-text"></span></li>
+        <li data-stage="terminal"><span class="st-mark" aria-hidden="true">5</span><span class="st-name">터미널</span><span class="st-status"></span><span class="st-text"></span></li>
+      </ol>
+      <p class="notice" id="notice" role="status" hidden></p>
+
+      <div class="term-wrap" id="term-wrap" hidden>
+        <div class="term" id="term" aria-label="서버 터미널"></div>
+        <p class="term-note" id="term-note"></p>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="/static/vendor/xterm.js"></script>
+<script src="/static/vendor/addon-fit.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

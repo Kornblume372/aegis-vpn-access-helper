@@ -1,0 +1,29 @@
+#!/bin/sh
+# 시험용 가짜 ip. 도우미가 쓰는 두 가지 꼴만 흉내 낸다.
+#   ip -o link show type wireguard        → state/ifaces/ 아래의 이름들
+#   ip -4 -o addr show dev <이름>         → state/tunnel_addr 의 주소
+# shellcheck source-path=SCRIPTDIR source=common.sh
+. "$(dirname "$0")/common.sh"
+log_call "$@"
+case "$*" in
+    "-o link show type wireguard")
+        for f in "$state"/ifaces/*; do
+            [ -e "$f" ] || continue
+            n=$(basename "$f")
+            i=$(cat "$f")
+            [ -n "$i" ] || i=99
+            printf '%s: %s: <POINTOPOINT,NOARP,UP,LOWER_UP> mtu 1420 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\\    link/none \n' "$i" "$n"
+        done
+        exit 0 ;;
+    "-4 -o addr show dev "*)
+        name=$6
+        if [ ! -e "$state/ifaces/$name" ]; then
+            echo "Device \"$name\" does not exist." >&2
+            exit 1
+        fi
+        printf '10: %s    inet %s scope global %s\\       valid_lft forever preferred_lft forever\n' "$name" "$(cat "$state/tunnel_addr")" "$name"
+        exit 0 ;;
+    *)
+        echo "ip(fake): 모르는 인자: $*" >&2
+        exit 2 ;;
+esac

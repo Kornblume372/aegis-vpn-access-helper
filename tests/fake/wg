@@ -1,0 +1,27 @@
+#!/bin/sh
+# 시험용 가짜 wg. "wg show <이름> latest-handshakes"만 흉내 낸다.
+# state/handshake_mode: after:N(인터페이스를 올린 지 N초 뒤부터 핸드셰이크 시각이 찍힘, 기본 after:0) | never(끝까지 0)
+# 출력의 첫 칸은 진짜처럼 공개키 자리다. 가짜 값이며, 도우미가 이 값을 어디에도 남기지 않는지 시험이 확인한다.
+# shellcheck source-path=SCRIPTDIR source=common.sh
+. "$(dirname "$0")/common.sh"
+log_call "$@"
+if [ "$1" != "show" ] || [ "$3" != "latest-handshakes" ] || [ $# -ne 3 ]; then
+    echo "wg(fake): 모르는 명령: $*" >&2
+    exit 2
+fi
+name=$2
+if [ ! -e "$state/ifaces/$name" ]; then
+    echo "Unable to access interface: No such device" >&2
+    exit 1
+fi
+mode=$(cat "$state/handshake_mode" 2>/dev/null || echo after:0)
+now=$(date +%s)
+up_at=$(stat -c %Y "$state/ifaces/$name")
+case "$mode" in
+    never) ts=0 ;;
+    after:*)
+        delay=${mode#after:}
+        if [ $((now - up_at)) -ge "$delay" ]; then ts=$now; else ts=0; fi ;;
+    *) ts=0 ;;
+esac
+printf '%s\t%s\n' "FAKEpeerPUBLICkeyFAKEpeerPUBLICkeyFAKEpeer0=" "$ts"

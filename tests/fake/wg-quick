@@ -1,0 +1,59 @@
+#!/bin/sh
+# 시험용 가짜 wg-quick. 인터페이스를 state/ifaces/<이름> 파일로 흉내 낸다.
+# state/up_mode: ok(기본) | fail(올리지 못함) | fail_half(반쯤 올린 채 실패)
+#                | slow:N(TERM을 무시하고 N초 뒤에야 인터페이스를 만들고 끝남. sudo로 띄운 진짜 명령이
+#                  제한 시간을 넘겨도 일반 사용자의 신호를 받지 않는 것을 흉내 낸다)
+# shellcheck source-path=SCRIPTDIR source=common.sh
+. "$(dirname "$0")/common.sh"
+log_call "$@"
+cmd=$1
+name=$2
+case "$cmd" in
+    up)
+        if [ -e "$state/ifaces/$name" ]; then
+            echo "wg-quick: \`$name' already exists" >&2
+            exit 1
+        fi
+        mode=$(cat "$state/up_mode" 2>/dev/null || echo ok)
+        echo "[#] ip link add $name type wireguard" >&2
+        case "$mode" in
+            fail)
+                echo "RTNETLINK answers: Operation not supported" >&2
+                echo "Unable to access interface: Protocol not supported" >&2
+                echo "[#] ip link delete dev $name" >&2
+                exit 1 ;;
+            slow:*)
+                trap '' TERM
+                sleep "${mode#slow:}"
+                new_iface "$name"
+                echo "[#] ip link set mtu 1420 up dev $name" >&2
+                exit 0 ;;
+            fail_half)
+                new_iface "$name"
+                echo "[#] wg setconf $name /dev/fd/63" >&2
+                echo "Line unrecognized: \`PrivateKey=FAKEprivateKEYFAKEprivateKEYFAKEprivateKE0='" >&2
+                echo "Configuration parsing error" >&2
+                exit 1 ;;
+            *)
+                new_iface "$name"
+                echo "[#] wg setconf $name /dev/fd/63" >&2
+                echo "[#] ip -4 address add $(cat "$state/tunnel_addr") dev $name" >&2
+                echo "[#] ip link set mtu 1420 up dev $name" >&2
+                exit 0 ;;
+        esac ;;
+    down)
+        if [ ! -e "$state/ifaces/$name" ]; then
+            echo "wg-quick: \`$name' is not a WireGuard interface" >&2
+            exit 1
+        fi
+        if [ -e "$state/down_fail" ]; then
+            echo "wg-quick(fake): down 실패를 흉내 낸다" >&2
+            exit 1
+        fi
+        rm -f "$state/ifaces/$name"
+        echo "[#] ip link delete dev $name" >&2
+        exit 0 ;;
+    *)
+        echo "wg-quick(fake): 모르는 명령: $*" >&2
+        exit 2 ;;
+esac

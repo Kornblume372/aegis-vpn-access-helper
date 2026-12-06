@@ -1,0 +1,23 @@
+#!/bin/sh
+# 시험용 가짜 sudo. 권한을 올리지 않는다.
+# sudoers 파일의 세 줄과 같은 꼴(절대 경로와 인자까지 같음)의 명령만 실행하고, 나머지는 진짜 sudo -n처럼 거부한다.
+# shellcheck source-path=SCRIPTDIR source=common.sh
+. "$(dirname "$0")/common.sh"
+log_call "$@"
+if [ "$1" != "-n" ]; then
+    echo "sudo(fake): -n 없이 불렸다" >&2
+    exit 1
+fi
+shift
+if [ -e "$state/sudo_deny" ]; then
+    echo "sudo: a password is required" >&2
+    exit 1
+fi
+tunnel=$(cat "$state/tunnel_name")
+case "$*" in
+    "$here/wg-quick up $tunnel"|"$here/wg-quick down $tunnel"|"$here/wg show $tunnel latest-handshakes")
+        exec "$@" ;;
+    *)
+        echo "sudo: a password is required" >&2
+        exit 1 ;;
+esac
